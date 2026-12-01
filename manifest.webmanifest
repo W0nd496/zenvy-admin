@@ -1,19 +1,36 @@
 {
-  "name": "ZENVY ADMIN",
+  "id": "./",
+  "name": "ZENVY ADMIN — Owner Control",
   "short_name": "ZENVY ADMIN",
-  "description": "Панель управления ZENVY",
+  "description": "Личная панель управления ZENVY",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
-  "background_color": "#08090d",
-  "theme_color": "#08090d",
+  "background_color": "#090a0f",
+  "theme_color": "#090a0f",
   "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

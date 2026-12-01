@@ -1,65 +1,34 @@
-// Firebase Web App config: Firebase Console → Project settings → Your apps.
-const ADMIN_EMAIL = "s77139040@gmail.com";
-const firebaseConfig = {
-  apiKey: "AIzaSyAPsqt_rco-VgLuhK60IBDtEPDexlQvpgs",
-  authDomain: "zenvy-199d4.firebaseapp.com",
-  databaseURL: "https://zenvy-199d4-default-rtdb.firebaseio.com",
-  projectId: "zenvy-199d4",
-  storageBucket: "zenvy-199d4.firebasestorage.app",
-  messagingSenderId: "683753242596",
-  appId: "1:683753242596:web:ccd3403e4c3d427ff891f1"
-};
-
-const $=id=>document.getElementById(id);
-let auth,db,currentUser,usersCache={};
-function notice(message,bad=false){const n=$("notice");n.textContent=message;n.style.display="block";n.style.borderColor=bad?"#713847":"#574c75";setTimeout(()=>n.style.display="none",5000)}
-function setStatus(t,ok=false){$("status").textContent=t;$("status").className="pill "+(ok?"ok":"bad")}
-function validConfig(){return firebaseConfig.apiKey!=="PASTE_API_KEY"&&!firebaseConfig.projectId.startsWith("YOUR_")&&firebaseConfig.databaseURL.startsWith("https://")}
-function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function showLogin(){$("login").classList.remove("hidden");$("app").classList.add("hidden")}
-function showApp(){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("adminEmail").textContent=currentUser.email||""}
-async function start(){
- if(!validConfig()){setStatus("Нужен Firebase config");return}
- try{
-  firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database();
-  $("connectionInfo").textContent="Проект: "+firebaseConfig.projectId+" • Realtime Database • доступ по email";
-  auth.onAuthStateChanged(async user=>{
-   currentUser=user;
-   if(!user){showLogin();setStatus("Не выполнен вход");return}
-   if((user.email||"").toLowerCase()!==ADMIN_EMAIL||!user.emailVerified){
-    await auth.signOut();showLogin();setStatus("Доступ запрещён");notice("Нужен подтверждённый аккаунт "+ADMIN_EMAIL,true);return;
-   }
-   showApp();setStatus("Firebase подключён",true);
-   try{await loadUsers()}catch(e){setStatus("Нет доступа к users");notice("Не удалось прочитать users: "+e.message,true)}
-  });
- }catch(e){setStatus("Ошибка Firebase");notice(e.message,true)}
-}
-async function loadUsers(){const s=await db.ref("users").once("value");usersCache=s.val()||{};renderUsers();updateStats()}
-function updateStats(){const a=Object.values(usersCache);$("userCount").textContent=a.length;$("verifiedCount").textContent=a.filter(x=>x?.isVerified===true).length;$("blockedCount").textContent="—";$("featureCount").textContent="—"}
-function renderUsers(){
- const q=$("userSearch").value.trim().toLowerCase();
- const arr=Object.entries(usersCache).filter(([uid,u])=>(uid+" "+JSON.stringify(u||{})).toLowerCase().includes(q)).slice(0,150);
- $("usersList").innerHTML=arr.length?arr.map(([uid,u])=>`<div class="user"><div class="row"><div style="min-width:0"><b>${escapeHtml(u.displayName||u.name||u.email||"Без имени")}</b><small>${escapeHtml(uid)}${u.email?" • "+escapeHtml(u.email):""}</small></div><button class="btn ${u.isVerified?"primary":""}" data-uid="${escapeHtml(uid)}">${u.isVerified?"✓ Подтверждён":"Выдать ✓"}</button></div></div>`).join(""):"Пользователи не найдены.";
-}
-async function setVerified(uid,value){
- if(!confirm((value?"Выдать":"Снять")+" галочку для "+uid+"?"))return;
- const patch={isVerified:value,verifiedAt:value?firebase.database.ServerValue.TIMESTAMP:null,verifiedBy:value?ADMIN_EMAIL:null};
- try{
-  // Твои текущие Rules разрешают администратору менять именно эти три поля.
-  await Promise.all(Object.entries(patch).map(([k,v])=>db.ref("users/"+uid+"/"+k).set(v)));
-  usersCache[uid]??={};Object.assign(usersCache[uid],{isVerified:value,verifiedAt:value?Date.now():null,verifiedBy:value?ADMIN_EMAIL:null});
-  renderUsers();updateStats();notice("Галочка обновлена.");
- }catch(e){notice("Firebase отклонил изменение: "+e.message,true)}
-}
-$("loginBtn").addEventListener("click",async()=>{try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)}catch(e){notice("Ошибка входа: "+e.message,true)}});
+const ADMIN_EMAIL="s77139040@gmail.com";
+const firebaseConfig={apiKey:"AIzaSyAPsqt_rco-VgLuhK60IBDtEPDexlqVpgs",authDomain:"zenvy-199d4.firebaseapp.com",databaseURL:"https://zenvy-199d4-default-rtdb.firebaseio.com",projectId:"zenvy-199d4",storageBucket:"zenvy-199d4.firebasestorage.app",messagingSenderId:"683753242596",appId:"1:683753242596:web:ccd3403e4c3d427ff891f1"};
+const $=id=>document.getElementById(id);let auth,db,currentUser,usersCache={},selectedUid=null,installPrompt=null;
+function notice(message,bad=false){const n=$("notice");n.textContent=message;n.style.display="block";n.style.borderColor=bad?"#713847":"#574c75";clearTimeout(notice.timer);notice.timer=setTimeout(()=>n.style.display="none",5000)}
+function setStatus(t,ok=false){$("status").textContent=t;$("status").className="status"+(ok?" ok":"")}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function showLogin(){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("bottomNav").classList.add("hidden")}
+function showApp(){$("login").classList.add("hidden");$("app").classList.remove("hidden");$("bottomNav").classList.remove("hidden");$("adminEmail").textContent=currentUser.email||""}
+function switchTab(name){["home","users","gifts","tools","system"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));}
+function displayName(u){return u?.displayName||u?.name||u?.username||u?.email||"Без имени"}
+function updateStats(){const a=Object.values(usersCache),v=a.filter(x=>x?.isVerified===true).length;$("userCount").textContent=a.length;$("verifiedCount").textContent=v;$("unverifiedCount").textContent=a.length-v;$("verifiedRate").textContent=a.length?Math.round(v/a.length*100)+"%":"0%"}
+function userMarkup(uid,u){const name=displayName(u),initial=(name.trim()[0]||"Z").toUpperCase();return `<div class="user"><div class="row"><button class="user-main" data-open-user="${esc(uid)}" style="border:0;background:none;color:inherit;text-align:left;padding:0;min-width:0;flex:1"><span class="avatar">${esc(initial)}</span><span style="min-width:0"><span class="user-name">${esc(name)}</span><span class="user-meta">${esc(u.email||uid)}</span><span class="tag ${u.isVerified===true?"verified":""}">${u.isVerified===true?"✓ Подтверждён":"Обычный аккаунт"}</span></span></button><button class="btn ${u.isVerified===true?"ghost":"primary"}" data-verify="${esc(uid)}">${u.isVerified===true?"✓":"Выдать ✓"}</button></div></div>`}
+function renderUsers(){const q=$("userSearch").value.trim().toLowerCase(),f=$("userFilter").value;const arr=Object.entries(usersCache).filter(([uid,u])=>{const match=(uid+" "+JSON.stringify(u||{})).toLowerCase().includes(q);const state=f==="all"||(f==="verified"&&u?.isVerified===true)||(f==="plain"&&u?.isVerified!==true);return match&&state}).slice(0,250);$("shownCount").textContent=arr.length+" записей";$("usersList").innerHTML=arr.length?arr.map(([uid,u])=>userMarkup(uid,u)).join(""):'<div class="empty">Ничего не найдено</div>'}
+function renderRecent(){const arr=Object.entries(usersCache).slice(-5).reverse();$("recentUsers").innerHTML=arr.length?arr.map(([uid,u])=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #292d3b"><span style="min-width:0"><b>${esc(displayName(u))}</b><span class="user-meta" style="display:block">${esc(uid)}</span></span><span class="tag ${u?.isVerified===true?"verified":""}">${u?.isVerified===true?"✓":"Аккаунт"}</span></div>`).join(""):'Пока нет записей.'}
+async function loadUsers(){setStatus("Загружаю…");$("dbState").textContent="Проверка";const snap=await db.ref("users").once("value");usersCache=snap.val()||{};renderUsers();renderRecent();updateStats();const now=new Date();$("lastUpdated").textContent="Последнее обновление: "+now.toLocaleString("ru-RU");$("dbState").textContent="Подключена";$("dbState").className="tag verified";setStatus("На связи",true)}
+async function setVerified(uid,value){if(!confirm((value?"Выдать":"Снять")+" галочку этому пользователю?"))return;const patch={isVerified:value,verifiedAt:value?firebase.database.ServerValue.TIMESTAMP:null,verifiedBy:value?ADMIN_EMAIL:null};try{await Promise.all(Object.entries(patch).map(([k,v])=>db.ref("users/"+uid+"/"+k).set(v)));usersCache[uid]??={};Object.assign(usersCache[uid],{isVerified:value,verifiedAt:value?Date.now():null,verifiedBy:value?ADMIN_EMAIL:null});renderUsers();renderRecent();updateStats();if(selectedUid===uid)openUser(uid);notice("Галочка обновлена.");}catch(e){notice("Firebase отклонил изменение: "+e.message,true)}}
+function openUser(uid){selectedUid=uid;const u=usersCache[uid]||{};$("userDetails").innerHTML=`<div class="kv"><b>ИМЯ</b>${esc(displayName(u))}</div><div class="kv"><b>EMAIL</b>${esc(u.email||"Не указан")}</div><div class="kv"><b>UID</b>${esc(uid)}</div><div class="kv"><b>СТАТУС</b>${u.isVerified===true?"✓ Подтверждён":"Без галочки"}</div><div class="kv"><b>ДАТА СОЗДАНИЯ</b>${esc(u.createdAt||u.registeredAt||"Нет данных в профиле")}</div>`;$("modalVerify").textContent=u.isVerified===true?"Снять галочку":"Выдать галочку";$("userModal").classList.remove("hidden")}
+function exportUsers(){const rows=[["uid","name","email","isVerified"],...Object.entries(usersCache).map(([uid,u])=>[uid,displayName(u),u.email||"",u.isVerified===true])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="zenvy-users.csv";a.click();URL.revokeObjectURL(url);notice("Экспорт подготовлен. Храни файл безопасно.")}
+async function start(){try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database();$("connectionInfo").textContent="Проект: "+firebaseConfig.projectId+" • Realtime Database • вход только для владельца";$("authState").textContent="Подключена";$("authState").className="tag verified";auth.onAuthStateChanged(async user=>{currentUser=user;if(!user){showLogin();setStatus("Не выполнен вход");return}if((user.email||"").toLowerCase()!==ADMIN_EMAIL||!user.emailVerified){await auth.signOut();showLogin();setStatus("Доступ закрыт");notice("Нужен подтверждённый аккаунт "+ADMIN_EMAIL,true);return}showApp();setStatus("Проверяю доступ…");try{await loadUsers()}catch(e){setStatus("Нет доступа к базе");$("dbState").textContent="Ошибка доступа";notice("Не удалось прочитать users: "+e.message,true)}})}catch(e){setStatus("Ошибка Firebase");notice(e.message,true)}}
+$("loginBtn").addEventListener("click",async()=>{try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)}catch(e){notice("Не удалось войти: "+e.message,true)}});
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
 $("logoutBtn").addEventListener("click",()=>auth.signOut());
-$("userSearch").addEventListener("input",renderUsers);
-$("usersList").addEventListener("click",e=>{const b=e.target.closest("button[data-uid]");if(b){const uid=b.dataset.uid;setVerified(uid,usersCache[uid]?.isVerified!==true)}});
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
- document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));
- ["users","features","config","about"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-}));
-$("tab-features").innerHTML='<h2>Функции</h2><p class="tiny">В текущих Firebase Rules нет разрешённого узла adminConfig. Переключатели добавим после отдельного согласования структуры и правил.</p>';
-$("tab-config").innerHTML='<h2>Конфигурация</h2><p class="tiny">Редактирование конфигурации пока отключено: в твоих Firebase Rules нет узла adminConfig. Существующие правила не меняем.</p>';
-if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(console.warn);
+["refreshBtn","refreshHomeBtn","refreshToolsBtn"].forEach(id=>$(id).addEventListener("click",()=>loadUsers().catch(e=>notice(e.message,true))));
+["exportBtn","exportToolsBtn"].forEach(id=>$(id).addEventListener("click",exportUsers));
+$("userSearch").addEventListener("input",renderUsers);$("userFilter").addEventListener("change",renderUsers);$("clearSearch").addEventListener("click",()=>{$("userSearch").value="";$("userFilter").value="all";renderUsers()});
+document.addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab)switchTab(tab.dataset.tab);const goto=e.target.closest("[data-goto]");if(goto)switchTab(goto.dataset.goto);const open=e.target.closest("[data-open-user]");if(open)openUser(open.dataset.openUser);const verify=e.target.closest("[data-verify]");if(verify){const uid=verify.dataset.verify;setVerified(uid,usersCache[uid]?.isVerified!==true)}});
+$("closeModal").addEventListener("click",()=>$("userModal").classList.add("hidden"));$("userModal").addEventListener("click",e=>{if(e.target.id==="userModal")$("userModal").classList.add("hidden")});
+$("copyUid").addEventListener("click",async()=>{if(!selectedUid)return;try{await navigator.clipboard.writeText(selectedUid);notice("UID скопирован")}catch(e){notice("Не удалось скопировать UID",true)}});
+$("modalVerify").addEventListener("click",()=>{if(selectedUid)setVerified(selectedUid,usersCache[selectedUid]?.isVerified!==true)});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("pwaState").textContent="Можно установить";$("pwaState").className="tag verified"});
+$("installBtn").addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null}else notice("Открой меню Chrome ⋮ и выбери «Установить приложение» или «Добавить на главный экран».")});
+$("pwaState").textContent=window.matchMedia("(display-mode: standalone)").matches?"Установлено":"Открыто в браузере";
+if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e));
 start();
