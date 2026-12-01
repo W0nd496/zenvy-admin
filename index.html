@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08090d">
+  <meta name="description" content="ZENVY ADMIN — панель управления">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>ZENVY ADMIN</title>
+  <style>
+    :root{color-scheme:dark;--bg:#08090d;--panel:#11131a;--panel2:#171a23;--line:#272b37;--text:#f4f5f8;--muted:#9298a8;--accent:#b9a5ff;--green:#62d6a5;--red:#ff7185}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#242033 0,transparent 55%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    button,input{font:inherit}button{cursor:pointer}.wrap{max-width:980px;margin:auto;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#272331,#101117);border:1px solid #454052;display:grid;place-items:center;font-size:23px;font-weight:800;color:#d9ceff;box-shadow:0 8px 30px #0008}.brand b{letter-spacing:.13em;font-size:14px}.brand small{display:block;color:var(--muted);letter-spacing:.04em;margin-top:3px}
+    .pill{border:1px solid var(--line);border-radius:99px;padding:7px 10px;color:var(--muted);font-size:12px}.pill.ok{color:var(--green);border-color:#285744}.pill.bad{color:var(--red);border-color:#61313b}
+    .card{background:linear-gradient(145deg,#171922ed,#101218ed);border:1px solid var(--line);border-radius:22px;padding:17px;margin:12px 0;box-shadow:0 14px 40px #0003}.hero{padding:22px}.hero h1{font-size:25px;margin:0 0 6px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted);line-height:1.5}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#0d0f15;border:1px solid var(--line);border-radius:17px;padding:14px}.stat strong{font-size:24px;display:block}.stat span{font-size:12px;color:var(--muted)}
+    .tabs{display:flex;gap:8px;overflow:auto;padding:5px 0 12px;scrollbar-width:none}.tab{white-space:nowrap;border:1px solid var(--line);background:#11131a;color:var(--muted);padding:10px 14px;border-radius:13px}.tab.active{background:#29243a;border-color:#625481;color:#eee8ff}
+    h2{font-size:17px;margin:0 0 14px}.field{display:flex;flex-direction:column;gap:7px;margin:12px 0}.field label{font-size:12px;color:var(--muted)}input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:13px;background:#090b10;color:var(--text);outline:none}input:focus{border-color:#8875bd}
+    .btn{border:1px solid var(--line);background:#20232d;color:var(--text);padding:11px 14px;border-radius:13px}.btn.primary{background:#c2b1ff;color:#171321;border:0;font-weight:700}.btn.danger{color:#ff9baa;border-color:#63323e;background:#24151b}.btn:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+    .hidden{display:none!important}.user{padding:13px 0;border-bottom:1px solid var(--line)}.user:last-child{border:0}.user b{display:block;overflow-wrap:anywhere}.user small{color:var(--muted)}
+    .switch{position:relative;width:48px;height:28px;flex:none}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;border-radius:99px;background:#3a3d48;transition:.2s}.slider:before{content:"";position:absolute;width:20px;height:20px;left:4px;top:4px;border-radius:50%;background:#fff;transition:.2s}.switch input:checked+.slider{background:#7562a9}.switch input:checked+.slider:before{transform:translateX(20px)}
+    #notice{position:sticky;top:8px;z-index:4;padding:10px 13px;border-radius:12px;background:#28233a;border:1px solid #574c75;margin:8px 0;display:none}
+    .login{max-width:440px;margin:8vh auto}.footer{text-align:center;color:#666d7c;font-size:11px;padding:24px 0}
+    @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.layout{display:grid;grid-template-columns:220px 1fr;gap:18px}.tabs{display:flex;flex-direction:column;align-items:stretch}.tab{text-align:left}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand"><div class="logo">Z</div><div><b>ZENVY ADMIN</b><small>SUPERUSER CONTROL</small></div></div><span id="status" class="pill">Не подключено</span></header>
+  <div id="notice"></div>
+  <section id="login" class="card login">
+    <h1 style="margin-top:0">Вход администратора</h1>
+    <p class="muted">Войди через Firebase Authentication. Доступ откроется только аккаунтам, добавленным в список администраторов базы.</p>
+    <div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com"></div>
+    <div class="field"><label>Пароль</label><input id="password" type="password" autocomplete="current-password" placeholder="Пароль Firebase"></div>
+    <button id="loginBtn" class="btn primary" style="width:100%">Войти</button>
+    <p class="tiny">Не вводи пароль от Google или других сервисов. Используй отдельную учётную запись Firebase Authentication.</p>
+  </section>
+
+  <main id="app" class="hidden">
+    <section class="card hero">
+      <div class="row"><div><div class="muted" style="font-size:12px;letter-spacing:.12em">CONTROL CENTER</div><h1>Панель управления</h1><div id="adminEmail" class="muted"></div></div><button id="logoutBtn" class="btn">Выйти</button></div>
+    </section>
+    <div class="grid">
+      <div class="stat"><strong id="userCount">—</strong><span>Пользователей загружено</span></div>
+      <div class="stat"><strong id="verifiedCount">—</strong><span>С галочкой</span></div>
+      <div class="stat"><strong id="blockedCount">—</strong><span>Заблокировано</span></div>
+      <div class="stat"><strong id="featureCount">—</strong><span>Активных функций</span></div>
+    </div>
+    <div class="layout">
+      <nav class="tabs">
+        <button class="tab active" data-tab="users">Пользователи</button>
+        <button class="tab" data-tab="features">Функции</button>
+        <button class="tab" data-tab="config">Конфигурация</button>
+        <button class="tab" data-tab="about">Подключение</button>
+      </nav>
+      <div>
+        <section id="tab-users" class="card">
+          <h2>Пользователи</h2>
+          <div class="field"><label>Поиск по UID, email или имени</label><input id="userSearch" placeholder="Начни вводить..."></div>
+          <div id="usersList" class="muted">Загрузка...</div>
+          <p class="tiny">Поля, которые изменяются: users/{uid}/verified и users/{uid}/blocked. Если в твоей базе другая структура, сначала адаптируем пути.</p>
+        </section>
+        <section id="tab-features" class="card hidden">
+          <h2>Удалённые функции</h2><p class="tiny">Переключатели записываются в adminConfig/features. Приложение ZENVY должно читать эти значения, иначе переключение не изменит его поведение.</p>
+          <div id="featuresList"></div>
+          <div class="actions"><input id="newFeature" placeholder="Например: voice_messages" style="flex:1;min-width:130px"><button id="addFeature" class="btn">Добавить</button></div>
+        </section>
+        <section id="tab-config" class="card hidden">
+          <h2>Настройки приложения</h2>
+          <p class="tiny">Редактор JSON для adminConfig. Изменяй только те параметры, которые понимает клиент ZENVY.</p>
+          <div class="field"><label>JSON-конфигурация</label><textarea id="configJson" spellcheck="false" style="width:100%;min-height:220px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#090b10;color:#eee;font:13px ui-monospace,monospace"></textarea></div>
+          <button id="saveConfig" class="btn primary">Сохранить конфигурацию</button>
+        </section>
+        <section id="tab-about" class="card hidden">
+          <h2>Подключение Firebase</h2><p class="tiny">Конфигурация находится в файле app.js. Впиши данные веб-приложения Firebase. API key Firebase Web обычно не является секретом; безопасность обеспечивают Authentication и Database Rules.</p>
+          <div id="connectionInfo" class="tiny"></div>
+          <p class="tiny">Панель не может безопасно менять сами Firebase Rules из браузера. Изменяй правила в Firebase Console. Не добавляй сюда service account key или приватные ключи.</p>
+          <a class="btn" href="https://console.firebase.google.com/" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Открыть Firebase Console</a>
+        </section>
+      </div>
+    </div>
+  </main>
+  <div class="footer">ZENVY ADMIN • Используй только на доверенном устройстве</div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="./app.js"></script>
+</body></html>

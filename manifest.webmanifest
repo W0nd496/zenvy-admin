@@ -1,0 +1,19 @@
+{
+  "name": "ZENVY ADMIN",
+  "short_name": "ZENVY ADMIN",
+  "description": "Панель управления ZENVY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090d",
+  "theme_color": "#08090d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
